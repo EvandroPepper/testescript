@@ -1,0 +1,413 @@
+  var idNomea = "1BWEdRL7jpEKhFzXBWL9EKXb1QtcOHg-BqdBUj9wAM-Y";
+  var plNomea = SpreadsheetApp.openById(idNomea);
+  var aba = plNomea.getSheetByName("Nomeação");
+  var planilha = SpreadsheetApp.getActiveSpreadsheet();
+  var idAtend = planilha.getId();
+  var plAtend = SpreadsheetApp.openById(idAtend);
+  var abaAtend = plAtend.getSheetByName("BALCAO");
+  var abaBD = plAtend.getSheetByName("BD");
+  let pasta = DriveApp.getFolderById("1lcl7V6A2P_gfmMCN-nGFfb947jMTuCat");
+  var nome_serv = abaAtend.getRange(10,2).getValue();
+  var end_serv = abaAtend.getRange(11,2).getValue();
+  var mat_serv = abaAtend.getRange(17,2).getValue();
+  var rg_serv = abaAtend.getRange(15,2).getValue();
+  var cpf_serv = abaAtend.getRange(14,2).getDisplayValue();
+  var rg_serv = abaAtend.getRange(15,2).getDisplayValue();
+  var nasc_serv = abaAtend.getRange(13,2).getValue();
+  var mat_seq = abaAtend.getRange(7,10).getValue();
+  var idade_serv = abaAtend.getRange(3,11).getDisplayValue();
+  var dt_hoje = abaAtend.getRange(3,10).getDisplayValue();
+  var sexo_serv = abaAtend.getRange(12,2).getValue();
+  var cargo_serv = abaAtend.getRange(16,2).getValue();
+  var sec_serv = abaAtend.getRange(18,2).getValue();
+  var nmsec = abaAtend.getRange(18,3).getValue();
+  var pv = abaAtend.getRange(19,2).getValue();
+  var dec = abaAtend.getRange(20,2).getValue();
+  var dt_dec = abaAtend.getRange(21,2).getDisplayValue();
+  var sal = abaAtend.getRange(16,3).getDisplayValue();
+  var user1 = Session.getActiveUser().getEmail();
+  var val_carr = abaAtend.getRange(1,13).getValue();
+
+
+function validaUser(userAtiv){
+  if(userAtiv==""){
+    return user1.split("@");
+  }else{
+    return userAtiv.split("@");
+  }
+
+}
+
+function processarEtapaAtendimento(colInicio) {
+  var b = abaAtend.getRange(1, 10).getValue();
+  
+  // Pegamos a coluna informada (data) e a próxima (usuário) de uma vez
+  var range = aba.getRange(b, colInicio, 1, 2);
+  var valores = range.getDisplayValues()[0];
+  
+  var valorData = valores[0];
+  var valorUser = valores[1];
+
+  if (valorUser === "") {
+    // Se estiver vazio, processa o user1, senão processa o que já existe
+    var userFinal = (valorUser === "" ? user1 : valorUser).split("@")[0];
+    
+    // Grava as duas colunas simultaneamente
+    range.setValues([[dt_hoje, userFinal]]);
+  }
+}
+
+function CONVERTER_DATA(dataTexto) {
+  // Verifica se o valor está vazio
+  if (!dataTexto || dataTexto === "") {
+    return "";
+  }
+  
+  // Converte para string se necessário
+  var dataStr = dataTexto.toString().trim();
+  
+  // Divide a string em partes
+  var partes = dataStr.split("/");
+  
+  if (partes.length !== 3) {
+    return "Erro: formato inválido";
+  }
+  
+  var mes = parseInt(partes[1]);
+  var dia = parseInt(partes[0]);
+  var ano = parseInt(partes[2]);
+  
+  // Valida se são números válidos
+  if (isNaN(mes) || isNaN(dia) || isNaN(ano)) {
+    return "Erro: valores não numéricos";
+  }
+  
+  // Valida intervalos básicos
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31 || ano < 1900) {
+    return "Erro: data inválida";
+  }
+  
+  // Cria objeto Date (mês é 0-indexed no JavaScript)
+  var dataObj = new Date(ano, mes -1 , dia);
+  
+  return dataObj;
+}
+
+function inicioExerc() {
+  var ui = SpreadsheetApp.getUi();
+  var response1 = ui.prompt(
+      'Inserir Data',
+      'INFORME A DATA DE INICIO DE EXERCÍCIO (ex: DD/MM/AAAA):',
+      ui.ButtonSet.OK_CANCEL);
+  // Processa a resposta do usuário
+  if (response1.getSelectedButton() == ui.Button.OK) {
+    var dateString = response1.getResponseText();
+    dateString = CONVERTER_DATA(dateString);
+    // Tenta converter e inserir a data
+    try {
+      var dateObject = new Date(dateString);
+      if (isNaN(dateObject.getTime())) {
+        ui.alert("Data inválida. Use o formato DD/MM/AAAA.");
+      } else { 
+        
+        dateObject = Utilities.formatDate(dateObject,'GMT-3', 'dd/MM/yyyy'); 
+        abaAtend.getRange(21,5).setValue(dateObject);
+      }
+    } catch (e) {
+      ui.alert("Ocorreu um erro ao processar a data.");
+    }
+  }
+}
+
+function posseEfet() {
+  var ui = SpreadsheetApp.getUi();
+  var response = ui.prompt(
+      'Inserir Data',
+      'INFORME A DATA DA POSSE (ex: DD/MM/AAAA):',
+      ui.ButtonSet.OK_CANCEL);
+  // Processa a resposta do usuário
+  if (response.getSelectedButton() == ui.Button.OK) {
+    var dateString = response.getResponseText();
+    dateString = CONVERTER_DATA(dateString);
+    // Tenta converter e inserir a data
+    try {
+      var dateObject = new Date(dateString);
+      if (isNaN(dateObject.getTime())) {
+        ui.alert("Data inválida. Use o formato DD/MM/AAAA.");
+      } else { 
+        
+        dateObject = Utilities.formatDate(dateObject,'GMT-3', 'dd/MM/yyyy'); 
+        abaAtend.getRange(22,5).setValue(dateObject);
+      }
+    } catch (e) {
+      ui.alert("Ocorreu um erro ao processar a data.");
+    }
+  }
+}
+
+function substitui(corpo, pessoa, dt_comp){
+  var user = abaAtend.getRange(6,10).getDisplayValue();
+  var ag_serv = abaAtend.getRange(19,4).getDisplayValue();
+  var cta_serv = abaAtend.getRange(21,4).getDisplayValue();
+  var cod_cargo = abaAtend.getRange(1,12).getDisplayValue();
+  var cl_serv  = abaAtend.getRange(23,2).getDisplayValue();
+  var ed_serv = abaAtend.getRange(24,2).getDisplayValue();
+  var tp_serv = abaAtend.getRange(22,2).getDisplayValue();
+  var carreira = abaAtend.getRange(1,13).getDisplayValue();
+  var cargo = abaAtend.getRange(1,14).getDisplayValue();
+  var nivel = abaAtend.getRange(1,15).getDisplayValue();
+  var dt_inic = abaAtend.getRange(21,5).getDisplayValue();
+  var dt_posse = abaAtend.getRange(22,5).getDisplayValue();
+  var txtDec = dt_dec.toString().trim();
+  var divDec = txtDec.split("/");
+  var anoDec = parseInt(divDec[2]);
+  corpo.replaceText("a_dec",anoDec);
+  corpo.replaceText("nome_serv",nome_serv);
+  corpo.replaceText("nome_social","");
+  corpo.replaceText("mat_serv",mat_serv);
+  corpo.replaceText("rg_serv",rg_serv);
+  corpo.replaceText("cpf_serv",cpf_serv);
+  corpo.replaceText("rg_serv",rg_serv);
+  corpo.replaceText("end_serv", end_serv);
+  corpo.replaceText("carr_serv", carreira);
+  corpo.replaceText("cargo_serv", cargo);
+  corpo.replaceText("nicla", nivel);
+  corpo.replaceText("vlr_sal", sal);
+  corpo.replaceText("class", cl_serv);
+  corpo.replaceText("tipo_serv", tp_serv);
+  corpo.replaceText("ed_serv", ed_serv);
+  corpo.replaceText("cod_cargo",cod_cargo);
+  corpo.replaceText("dt_inic",dt_inic);
+  corpo.replaceText("dt_posse",dt_posse);
+  nasc_serv = Utilities.formatDate(nasc_serv,'GMT-3', 'dd/MM/yyyy');
+  corpo.replaceText("nasc_serv",nasc_serv);
+  corpo.replaceText("idade_serv",idade_serv);
+  if(sexo_serv=="F"){
+    corpo.replaceText("sexo_serv","( X ) FEMININO (  ) MASCULINO");
+  }else{
+    corpo.replaceText("sexo_serv","(   ) FEMININO ( X ) MASCULINO");  
+  }
+  corpo.replaceText("cargo_serv",cargo_serv);
+  corpo.replaceText("cod_cargo",cod_cargo);
+  corpo.replaceText("sec_serv",sec_serv);
+  corpo.replaceText("nm_secretario",nmsec);
+  corpo.replaceText("nm_resp",pessoa); //LEMBRAR DE ALTERAR PARA CADA USUARIO
+  corpo.replaceText("pv",pv);
+  corpo.replaceText("ndec",dec);
+  corpo.replaceText("dt_dec",dt_dec);
+  corpo.replaceText("cta_serv",cta_serv);
+  corpo.replaceText("ag_serv",ag_serv);
+  var dt_doc = new Date();
+  dt_doc = LanguageApp.translate(Utilities.formatDate(dt_doc, "GMT-03:00", "dd' de 'MMMM' de 'yyyy"),"en","pt_BR");
+  var txtDoc = dt_doc.toString().trim();
+  var divDoc = txtDoc.split("/");
+  var anoDoc = parseInt(divDoc[2]);
+  var mesDoc = parseInt(divDoc[1]);
+  corpo.replaceText("a_doc",anoDoc);
+  corpo.replaceText("m_doc",mesDoc);
+  corpo.replaceText("dt_rec",dt_comp);
+}
+
+function posicaoValor() {
+  
+  var mat_seq = aba.getRange(1,37).getValue();
+  
+
+  abaAtend.getRange(4,2,5,5).clearContent();
+  abaAtend.getRange(10,2,15,1).clearContent();
+  abaAtend.getRange(16,3,2,1).clearContent();
+  abaAtend.getRange(19,4).clearContent();
+  abaAtend.getRange(21,4).clearContent();
+
+  for(var i=4; i<9; i++){
+    var a = abaAtend.getRange(i,1).getValue();
+    if (a==""){
+      return;
+    }else{
+      abaAtend.getRange(i,2).setValue(aba.getRange(a,8).getValue());
+      abaAtend.getRange(i,3).setValue(aba.getRange(a,9).getValue());
+      abaAtend.getRange(i,4).setValue(aba.getRange(a,4).getValue());
+
+  var dados = aba.getRange(a, 22, 1, 7).getDisplayValues()[0];
+  var lin1 = dados[0]; // Col 22 (Início - Gatilho)
+  var lin2 = dados[1]; // Col 23 (User Início)
+  var lin3 = dados[2]; // Col 24 (Entrega - Gatilho)
+  var lin4 = dados[3]; // Col 25 (User Entrega)
+  var lin5 = dados[4]; // Col 26 (Info Base - Sempre aparece)
+  var lin6 = dados[5]; // Col 27 (Encaminhamento - Gatilho)
+  var lin7 = dados[6]; // Col 28 (User Encaminhamento)
+  var partesTexto = [lin7];
+  if (lin1 !== "") partesTexto.push("Primeiro atendimento: " + lin1 + " - " + lin2);
+  if (lin3 !== "") partesTexto.push("Recebimento em: " + lin3 + " - " + lin4);
+  if (lin6 !== "") partesTexto.push("Data encaminhamento: " + lin5 + " - " + lin6);
+  var resultadoFinal = partesTexto.join("\n").trim();
+  abaAtend.getRange(i, 5).setValue(resultadoFinal);
+    }
+  }
+}
+
+function ctaServ() {
+  let file = DriveApp.getFileById("1bjyYqiTjvGwl1SCLGB_fQ-vcdufbA7p_iFxDfRVGso0");
+  let nomearq = 'Conta - '+ nome_serv;
+  const copia = file.makeCopy(nomearq, pasta);
+  const doc = DocumentApp.openById(copia.getId());
+  var arquivo = doc.getBody();
+  substitui(arquivo,user1,dt_hoje);
+  let js = "\
+   <script> \
+    window.open('https://docs.google.com/document/d/"+copia.getId()+"'); \
+    google.script.host.close();\
+   </script> \
+   ;"
+  let html = HtmlService.createHtmlOutput(js).setHeight(10).setWidth(250);
+  SpreadsheetApp.getUi().showModalDialog(html, "Carregando Documento");
+}
+
+function geraEnca() {
+  var tp_serv = abaAtend.getRange(22,2).getDisplayValue();
+  inicioExerc();
+  if(tp_serv=="EFETIVO"){
+    if(val_carr==""){
+      var file = DriveApp.getFileById("1X1FATHBcx4d3qOjgKHqGiEfxC9heC64-8IUOQ2N9cyU");
+      var nomearq = 'Termo de Posse - '+ nome_serv;
+    }else{
+      var file = DriveApp.getFileById("1cTtbkpBeIvGb4ItmKKHmnwqdki2_4L9E4lPibHBDhhg");
+      var nomearq = 'Termo de Posse - '+ nome_serv;
+    }
+    posseEfet();
+  }else{
+    var file = DriveApp.getFileById("1l1nRU6TolOWjxHcd08Xb6QdOH3D_-0GLkHTaf2_e1Jc");
+    var nomearq = 'Encaminhamento - '+ nome_serv;
+  }
+  processarEtapaAtendimento(26);
+  const copia = file.makeCopy(nomearq, pasta); 
+  const doc = DocumentApp.openById(copia.getId());
+  var arquivo = doc.getBody();
+  substitui(arquivo,user1,dt_hoje);
+  let js = "\
+  <script> \
+    window.open('https://docs.google.com/document/d/"+copia.getId()+"'); \
+    google.script.host.close();\
+  </script> \
+  ;"
+  let html = HtmlService.createHtmlOutput(js).setHeight(10).setWidth(250);
+  SpreadsheetApp.getUi().showModalDialog(html, "Carregando Documento");
+}
+
+function checkList() {
+  let file = DriveApp.getFileById("1xrDX2_K6rnzzzln29g8R9_ghrRFK9tHrRDXyjZ1ikZ8");
+  let nomearq = 'listaDoc - '+ nome_serv;
+  const copia = file.makeCopy(nomearq, pasta);
+  const doc = DocumentApp.openById(copia.getId());
+  var arquivo = doc.getBody();
+  substitui(arquivo,user1,dt_hoje);
+  let js = "\
+   <script> \
+    window.open('https://docs.google.com/document/d/"+copia.getId()+"'); \
+    google.script.host.close();\
+   </script> \
+   ;"
+  let html = HtmlService.createHtmlOutput(js).setHeight(10).setWidth(250);
+  SpreadsheetApp.getUi().showModalDialog(html, "Carregando Documento");
+}
+
+function capaCta() {
+  if (mat_serv == ""){
+    mat_serv = mat_seq + 1;
+    var a = abaAtend.getRange(1,10).getValue();
+    aba.getRange(a,12).setValue(mat_serv);
+    abaAtend.getRange(17,2).setValue(mat_serv);
+  }
+  let file = DriveApp.getFileById("1bB-gLwBOj0-y6MU6PhOtNRVqmyOV6vbQ7vFOn4BOaKg");
+  let nomearq = 'Capa.Cta - '+ nome_serv;
+  const copia = file.makeCopy(nomearq, pasta);
+  const doc = DocumentApp.openById(copia.getId());
+  var arquivo = doc.getBody();
+  processarEtapaAtendimento(24);
+  var b = abaAtend.getRange(1,10).getValue();
+  var dt_rec = aba.getRange(b,24).getDisplayValue();
+  var val1 = aba.getRange(b,25).getDisplayValue();
+  substitui(arquivo,val1,dt_rec);
+  let js = "\
+   <script> \
+    window.open('https://docs.google.com/document/d/"+copia.getId()+"'); \
+    google.script.host.close();\
+   </script> \
+   ;"
+  let html = HtmlService.createHtmlOutput(js).setHeight(10).setWidth(250);
+  SpreadsheetApp.getUi().showModalDialog(html, "Carregando Documento");
+}
+
+function asoServ() {
+  let file = DriveApp.getFileById("194pUbapIxUeANsU83fo9Q6gWYvK8JsvE33-a4cjPgCw");
+  let nomearq = 'ASO - '+ nome_serv;
+  const copia = file.makeCopy(nomearq, pasta);
+  const doc = DocumentApp.openById(copia.getId());
+  var arquivo = doc.getBody();
+  processarEtapaAtendimento(22);
+  var b = abaAtend.getRange(1,10).getValue();
+  var val2 = aba.getRange(b,23).getDisplayValue();
+  var dt_rec = aba.getRange(b,22).getDisplayValue();
+  substitui(arquivo,val2, dt_rec);
+  let js = "\
+   <script> \
+    window.open('https://docs.google.com/document/d/"+copia.getId()+"'); \
+    google.script.host.close();\
+   </script> \
+   ;"
+  let html = HtmlService.createHtmlOutput(js).setHeight(10).setWidth(250);
+  SpreadsheetApp.getUi().showModalDialog(html, "Carregando Documento");
+}
+
+function onEdit(e) {
+  // Define a célula específica que você quer monitorar (ex: "A1")
+  let targetCell = ["F4","F5","F6","F7","F8"];
+  const range = e.range;
+  for (var i = 0; i<5; i++){
+    if (range.getA1Notation() == targetCell[i]){
+      
+      var a = abaAtend.getRange(1,10).getValue();
+
+      range.setValue(range.getValue().toUpperCase());
+      Logger.log("Célula " + targetCell + " foi editada!");
+    }
+  }
+  abaAtend.getRange(10,2).setValue(aba.getRange(a,8).getValue());
+  abaAtend.getRange(11,2).setValue(aba.getRange(a,17).getValue());
+  abaAtend.getRange(12,2).setValue(aba.getRange(a,16).getValue());
+  abaAtend.getRange(13,2).setValue(aba.getRange(a,15).getValue());
+  abaAtend.getRange(14,2).setValue(aba.getRange(a,14).getValue());
+  abaAtend.getRange(15,2).setValue(aba.getRange(a,11).getValue());
+  abaAtend.getRange(16,2).setValue(aba.getRange(a,9).getValue());
+  
+  abaAtend.getRange(17,2).setValue(aba.getRange(a,12).getValue());
+  abaAtend.getRange(18,2).setValue(aba.getRange(a,10).getValue());
+  abaAtend.getRange(19,2).setValue(aba.getRange(a,5).getValue()); 
+  abaAtend.getRange(20,2).setValue(aba.getRange(a,6).getValue()); 
+  abaAtend.getRange(21,2).setValue(aba.getRange(a,7).getValue());      
+  abaAtend.getRange(22,2).setValue(aba.getRange(a,4).getValue());      
+  abaAtend.getRange(23,2).setValue(aba.getRange(a,13).getValue());       
+  abaAtend.getRange(24,2).setValue(aba.getRange(a,20).getValue()); 
+  abaAtend.getRange(16,3).setValue(abaAtend.getRange(1,11).getDisplayValue());
+  abaAtend.getRange(17,3).setValue(abaBD.getRange(b,4).getDisplayValue());
+}
+
+function atualizaDados(){
+      var a = abaAtend.getRange(1,10).getValue();
+      
+      if (abaAtend.getRange(10,2).getValue()!=""){
+        aba.getRange(a,5).setValue(abaAtend.getRange(19,2).getValue()); 
+        aba.getRange(a,6).setValue(abaAtend.getRange(20,2).getValue()); 
+        aba.getRange(a,7).setValue(abaAtend.getRange(21,2).getValue());
+        aba.getRange(a,8).setValue(abaAtend.getRange(10,2).getValue());
+        aba.getRange(a,9).setValue(abaAtend.getRange(16,2).getValue());
+        aba.getRange(a,17).setValue(abaAtend.getRange(11,2).getValue());
+        aba.getRange(a,16).setValue(abaAtend.getRange(12,2).getValue());
+        aba.getRange(a,15).setValue(abaAtend.getRange(13,2).getValue());
+        aba.getRange(a,14).setValue(abaAtend.getRange(14,2).getValue());
+        aba.getRange(a,11).setValue(abaAtend.getRange(15,2).getValue());
+        aba.getRange(a,12).setValue(abaAtend.getRange(17,2).getValue());
+        aba.getRange(a,10).setValue(abaAtend.getRange(18,2).getValue());
+      }
+}
+
